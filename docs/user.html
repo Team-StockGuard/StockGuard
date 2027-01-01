@@ -1,0 +1,182 @@
+<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>StockGuard | User guide</title>
+<style>body{max-width:880px;margin:40px auto;padding:0 6%;font:17px/1.65 system-ui;color:#203c34}h1,h2,h3{letter-spacing:-.035em;line-height:1.2;margin-top:36px}a{color:#155841;font-weight:650}table{border-collapse:collapse;font-size:15px;width:100%;table-layout:fixed}td,th{padding:10px;border:1px solid #cedfd5;text-align:left;overflow-wrap:anywhere}th,pre{background:#eff6ee}pre{padding:14px;white-space:pre-wrap}code{overflow-wrap:anywhere}li{margin:8px 0}nav{position:sticky;top:0;background:white;padding:16px 0;border-bottom:1px solid #cedfd5} @media(max-width:600px){td,th{padding:5px;font-size:13px}}</style><nav><a href="../index.html">← StockGuard</a>　<a href="../StockGuard.html">Try the demo</a>　<a href="../downloads/StockGuard.zip" download>ZIP ↓</a></nav><h1 id="stockguard--end-user-guide">StockGuard — End-user guide</h1>
+<h2 id="who-should-use-this">Who should use this?</h2>
+<p>Shop owners, inventory controllers and purchasing teams using
+spreadsheet-based inventory records. The goal is to reduce manual
+consolidation and identify the stock items that deserve attention first.
+The tool supports decisions; it does not replace a stock count, supplier
+confirmation or purchasing approval.</p>
+<h2 id="first-use">First use</h2>
+<ol type="1">
+<li>Extract all files. Open the project folder in
+Terminal/PowerShell.</li>
+<li>Run <code>python -m pip install -r requirements.txt</code>, then
+<code>python stockguard.py</code> (or use python3).</li>
+<li>Open the localhost address printed. Select Demo Data to try a safe
+example.</li>
+<li>Select Help &amp; Guide → End-user → Setup &amp; import, download
+four templates, and replace their synthetic rows with your own
+data.</li>
+<li>Prepare all four .xlsx files, choose Upload Excel, and select each
+file in the correct slot. The active sheet is imported. Use a consistent
+SKU and unit. The review date is the supplied stock snapshot_date, or
+the latest sales date if omitted. Verify that stock counts correspond to
+it.</li>
+</ol>
+<h2 id="workbook-columns-keep-the-headers">Workbook columns (keep the
+headers)</h2>
+<table>
+<thead>
+<tr>
+<th>File</th>
+<th>Required headers</th>
+<th>Meaning</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>stock.xlsx</td>
+<td>sku, item, on_hand, unit</td>
+<td>One row per SKU; nonnegative whole units on hand</td>
+</tr>
+<tr>
+<td>sales.xlsx</td>
+<td>sku, date, units_sold, available</td>
+<td>One row per SKU/day; Yes for available, No for unavailable</td>
+</tr>
+<tr>
+<td>suppliers.xlsx</td>
+<td>sku, supplier, lead_days, pack_size</td>
+<td>One supplier per SKU; lead time 0–365 days; positive whole pack
+size</td>
+</tr>
+<tr>
+<td>orders.xlsx</td>
+<td>order_id, sku, quantity, arrival_date</td>
+<td>Open inbound line per PO/SKU; units in same stock unit</td>
+</tr>
+</tbody>
+</table>
+<p>Use ISO dates (YYYY-MM-DD) or Excel date cells. Stock may also
+contain category and description. Other sheets may specify unit to
+validate consistency. Keep header-only orders workbook if no open
+orders. Never enter a received or cancelled PO as open. Each upload is
+limited to 8 MB per file. Fix data issue messages before using
+recommendations. Zero sales on an available day counts as zero;
+unavailable or missing days are excluded from the seven-day mean.</p>
+<h2 id="daily-workflow">Daily workflow</h2>
+<ul>
+<li>P0 <strong>Urgent (red):</strong> action today (not necessarily
+purchasing). If an open PO arrives too late, contact the supplier about
+an earlier date before considering backup purchase. If normal delivery
+cannot cover the gap, arrange stock transfer manually.</li>
+<li>P1 <strong>Act soon (amber):</strong> low stock or deadline within
+two days. Review the date; do not treat as immediate purchase unless
+risk changes.</li>
+<li>P2 <strong>Plan ahead (blue):</strong> future deadline within seven
+days, or demand needs setup. Schedule the action.</li>
+<li>P3 <strong>Monitoring (green):</strong> no near-term purchase
+recommendation; check missing demand and revisit coverage.</li>
+<li>Priority ranks precede due dates in the queue. Percent thresholds
+compare on-hand stock to reference stock, not capacity utilisation.
+Defaults: critical ≤5%, low ≤10%, target 14 selling days after receipt,
+one reserve day. Adjust Reorder rules and per-item reference stock as
+appropriate.</li>
+<li>Click the calendar dates to inspect required actions, expected PO
+arrivals and forecast shortages. Proposed arrivals are not confirmed
+until you save a supplier-confirmed date.</li>
+<li>Check the purchase quantity (rounded up to a whole supplier pack).
+Approve a draft only after reviewing the product, dates and quantities.
+The draft stays visible in the priority list because a draft does not
+change physical stock or supplier delivery.</li>
+<li>Open Orders shows inbound supplier purchase orders from the selected
+data source. Open Order list to download the Word draft, review it and
+send it yourself if authorised. Use Reports to export the Excel risk
+report.</li>
+<li>On subsequent days, upload current reconciled source files or update
+the workspace when appropriate.</li>
+</ul>
+<h2 id="example">Example</h2>
+<p>The 12-product synthetic catalogue covers six categories. Blue Pen
+already has PO-1042; delivery is later than stock coverage, so P0 asks
+to expedite rather than blindly placing another order. Packing Tape is
+P1, A5 Notebook P2 and White Eraser P3 under the default settings.
+Moving the demo review date or changing input data can alter the
+ranking. Imported snapshots keep their original date. The bundled
+spreadsheets are a dated snapshot; the running app generates fresh
+samples.</p>
+<h2 id="troubleshooting">Troubleshooting</h2>
+<ul>
+<li>Module not found: install requirements with the same Python
+interpreter used to run the app.</li>
+<li>Browser did not open: use the printed local URL.</li>
+<li>Import fails: run the Python server instead of opening only HTML.
+Check headers, duplicate SKUs, dates, supplier terms, consistent units
+and file sizes.</li>
+<li>Forecast missing: check valid recent, available sales records and
+supplier terms.</li>
+<li>Browser data missing: check that the same browser profile and local
+URL are used. Export reports and retain your source files; local browser
+storage is not a backup.</li>
+</ul>
+<h2 id="scope">Scope</h2>
+<p>Single inventory planning workspace, one supplier per SKU, average
+recent daily demand and fixed supplier terms. No automatic ordering,
+real store APIs, shared database or automatic supplier confirmation.
+Demo Data contains fictional sales history and supplier purchase orders;
+no store transactions are simulated. The developer guide is available to
+anyone maintaining the code.</p>
+<h2 id="learn-inside-the-website">Learn inside the website</h2>
+<p>Open <strong>Help &amp; Guide</strong> at the top right. Choose
+<strong>End-user / inventory operator</strong>. Quick Start gives the
+three-minute overview; the illustrated tutorial explains all main
+functions. Dashboard and Recommendations explain the thresholds,
+coverage, risk and pack rounding in plain English.</p>
+<h3 id="try-your-first-replenishment-in-60-seconds">Try your first
+replenishment in 60 seconds</h3>
+<p>This guided training exercise is separate from the real workspace. No
+inventory, purchase orders, approvals or policies are modified.</p>
+<ol type="1">
+<li>Select the red P0 Practice Coffee Mug instead of the covered
+notebook.</li>
+<li>Read the first projected shortage and order deadline. There are 20
+mugs on hand and expected demand is 5 per day.</li>
+<li>Adjust the whole-pack quantity; the training supplier uses packs of
+6.</li>
+<li>Approve the training decision after checking the quantity and
+date.</li>
+<li>Download the Word training draft. It is marked <strong>TRAINING ONLY
+— DO NOT SEND</strong>.</li>
+</ol>
+<p>Then click <strong>Go to live Priorities</strong> to apply the
+process yourself. In the real app, check for an existing late PO first;
+contact the supplier instead of automatically purchasing more.</p>
+<h3 id="test-your-own-four-workbook-import">Test your own four-workbook
+import</h3>
+<p>Under <strong>Help &amp; Guide → Setup &amp; import → Import Your
+Data</strong>, download the four standard templates or the four separate
+<code>icon_test_*.xlsx</code> files for a different fictional six-SKU
+catalogue. Both static HTML and the Python app can download these files.
+The six-SKU test has sales through 29 Dec 2026. Open the local Python
+app, upload the four test files together, and check Inventory. The
+imported product names, descriptions and categories drive rule-based
+product icons; unknown products use a generic package. The files are
+also in <code>samples/icon_test/</code>.</p>
+<p><strong>Important:</strong> the HTML-only demo cannot read uploaded
+Excel files. Keep <code>stockguard.py</code> running and access the
+local URL to import. No internet connection or GitHub account is
+required after dependencies are installed.</p>
+<h2 id="snapshot-dates-and-stock-references">Snapshot dates and stock
+references</h2>
+<p>Stock may include optional full_stock (positive whole number, normal
+stock reference) and snapshot_date (one identical ISO/Excel date for
+every stock row). Without full_stock, percentage is unavailable; empty
+stock and deadline-based risks still trigger. If snapshot_date is
+omitted the latest sales date is assumed (or today if no sales); verify
+this assumption. Imported forecasts remain anchored to the data
+snapshot; browse calendar dates or months and re-import all four files
+to update data. Historical/unverified snapshots are labelled; verify
+current stock before sending drafts. The two-file local app only needs
+python -m pip install openpyxl. Full repository tests require the tests
+folder.</p>
+</html>

@@ -1,0 +1,340 @@
+<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>StockGuard | Developer guide</title>
+<style>body{max-width:880px;margin:40px auto;padding:0 6%;font:17px/1.65 system-ui;color:#203c34}h1,h2,h3{letter-spacing:-.035em;line-height:1.2;margin-top:36px}a{color:#155841;font-weight:650}table{border-collapse:collapse;font-size:15px;width:100%;table-layout:fixed}td,th{padding:10px;border:1px solid #cedfd5;text-align:left;overflow-wrap:anywhere}th,pre{background:#eff6ee}pre{padding:14px;white-space:pre-wrap}code{overflow-wrap:anywhere}li{margin:8px 0}nav{position:sticky;top:0;background:white;padding:16px 0;border-bottom:1px solid #cedfd5} @media(max-width:600px){td,th{padding:5px;font-size:13px}}</style><nav><a href="../index.html">← StockGuard</a>　<a href="../StockGuard.html">Try the demo</a>　<a href="../downloads/StockGuard.zip" download>ZIP ↓</a></nav><h1 id="stockguard--developer--code-maintainer-guide">StockGuard —
+Developer / code maintainer guide</h1>
+<h2 id="start-and-verify">Start and verify</h2>
+<p>Python 3.9+ with openpyxl, modern Chrome/Safari/Edge. From repository
+root:</p>
+<div class="sourceCode" id="cb1"><pre class="sourceCode sh"><code class="sourceCode bash"><span id="cb1-1"><a href="#cb1-1" aria-hidden="true" tabindex="-1"></a><span class="ex">python</span> <span class="at">-m</span> pip install <span class="at">-r</span> requirements.txt</span>
+<span id="cb1-2"><a href="#cb1-2" aria-hidden="true" tabindex="-1"></a><span class="ex">python</span> <span class="at">-m</span> unittest discover <span class="at">-s</span> tests <span class="at">-v</span></span>
+<span id="cb1-3"><a href="#cb1-3" aria-hidden="true" tabindex="-1"></a><span class="ex">node</span> tests/test_ui.cjs</span>
+<span id="cb1-4"><a href="#cb1-4" aria-hidden="true" tabindex="-1"></a><span class="ex">python</span> stockguard.py</span></code></pre></div>
+<p>Node.js 18+ is optional and only used for the frontend regression
+check. The server binds to 127.0.0.1 and prints the port. Do not expose
+it publicly without redesigning authentication, uploads and storage.</p>
+<h2 id="architecture-and-data-flow">Architecture and data flow</h2>
+<p>Four .xlsx workbooks → local HTTP POST /import →
+parse_four_workbooks()/parse_workbook() → JSON snapshot →
+updateStockRows()/plan() → rankedRows() → homepage, calendar, reports
+and drafts. Browser state persists via localStorage. Exports use
+embedded Office templates and browser-generated ZIP/Office documents; no
+Windows COM.</p>
+<table>
+<thead>
+<tr>
+<th>Area</th>
+<th>Location</th>
+<th>Responsibility</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Schema / validation</td>
+<td>stockguard.py: SCHEMA, records(), parse_workbook(),
+parse_four_workbooks()</td>
+<td>Required fields, matching SKU, valid dates, duplicate rows, units,
+supplier terms, bounds</td>
+</tr>
+<tr>
+<td>Local HTTP</td>
+<td>App.do_GET(), App.do_POST()</td>
+<td>Serve HTML and sample files, inject sample JSON, parse imports</td>
+</tr>
+<tr>
+<td>Demand / forecast</td>
+<td>StockGuard.html: plan(), updateStockRows()</td>
+<td>Seven-day available-day mean, projected depletion, supplier lead,
+pack rounding</td>
+</tr>
+<tr>
+<td>Reorder rules</td>
+<td>policy(), plan()</td>
+<td>P0 critical/deadline/late PO, P1 low stock/deadline ≤2 days, P2
+deadline ≤7 days, P3 monitor</td>
+</tr>
+<tr>
+<td>UI</td>
+<td>rankedRows(), home(), inventory(), reportRows()</td>
+<td>Urgency, deadline and risk ordering; labels and colour</td>
+</tr>
+<tr>
+<td>Calendar</td>
+<td>eventIndex(), calendar(), dailyDetails()</td>
+<td>Dates, proposed vs confirmed arrivals, shortlist and receipts</td>
+</tr>
+<tr>
+<td>Approval/exports</td>
+<td>detail(), openList(), draftPackage(), reportPackage()</td>
+<td>Human-reviewed local drafts, whole-pack counts, Office files</td>
+</tr>
+<tr>
+<td>Persistence</td>
+<td>loadShopState(), saveLedger()</td>
+<td>Local demo/upload state; no server-side database</td>
+</tr>
+</tbody>
+</table>
+<h3 id="rules-to-preserve">Rules to preserve</h3>
+<p>Forecast demand is a mean of known available sales days, not an ML
+forecast. Receipts are treated as arriving after the day's sales. Lead
+time is calendar days. When demand is known, the code derives coverage,
+reserve-adjusted arrival and order-by date; purchase need uses target
+selling days and a reserve. Buy quantities are rounded up to pack size.
+Approvals do not increase inventory or transmit orders. Expediting is a
+proposed scenario until confirmed. Avoid forcing a future P1/P2 date to
+today. P0 can mean transfer, supplier contact or data correction, rather
+than a new order.</p>
+<h3 id="regression-checklist">Regression checklist</h3>
+<ul>
+<li>Fresh samples: urgent Blue Pen, soon Packing Tape, planned A5
+Notebook, monitor White Eraser.</li>
+<li>P0 red / first; P1/P2 labels don't instruct immediate buying;
+no-demand cases show review.</li>
+<li>Validate 4 workbook headers, duplicates, unknown SKU, missing
+supplier, unit mismatch and header-only open orders.</li>
+<li>Calendar month/date navigation and PO ETA; only confirmed supplier
+date changes the actual plan.</li>
+<li>Whole-pack quantities, approve and export, draft does not remove
+risk or imply sent.</li>
+<li>Verify reports and Word drafts in a real Office-compatible viewer;
+check Mac and Windows on clean setups.</li>
+<li>Test standalone HTML preview and local server separately. Never
+publish sensitive examples.</li>
+</ul>
+<h2 id="github-collaboration">GitHub collaboration</h2>
+<ol type="1">
+<li>Initialise a repository or use your team's repo. Add code, README,
+docs, synthetic samples, requirements and tests; exclude private
+workbooks, exports and logs.</li>
+<li>Use feature branches (e.g. feature/priority-rules), focused commits,
+peer review and pull requests.</li>
+<li>Include reproduction steps, synthetic sample and expected behaviour
+in issues. Test before merging.</li>
+<li>Tag a tested release and attach the ZIP for end-users. Link the
+README and both role guides in release notes.</li>
+<li>If using GitHub Pages, publish a static HTML demo only. The local
+Python server cannot run on GitHub Pages. The full application needs the
+downloaded project folder.</li>
+<li>The group must choose a license and confirm rights before opening
+public contributions. This package does not select a license on your
+behalf.</li>
+</ol>
+<h2 id="known-limitations--next-steps">Known limitations / next
+steps</h2>
+<p>Local-only browser persistence, no authentication or ERP API, fixed
+sample demand, bounded forecast display, no database, no automatic
+purchase or delivery confirmation. Future changes may include persistent
+storage and role permissions, supplier integrations, production security
+and more demand methods. Validate logic and data provenance before
+production use.</p>
+<h2 id="data-dictionary">Data dictionary</h2>
+<p>All workbooks are Excel .xlsx files, active sheet only, maximum 8 MB
+each; total expanded data must not exceed 40 MB. Required cells are
+nonempty. Numeric quantities are integers and nonnegative unless
+otherwise stated. Numeric validation caps at 1,000,000,000. Dates are
+Excel date values or YYYY-MM-DD strings.</p>
+<table>
+<thead>
+<tr>
+<th>Workbook</th>
+<th>Field</th>
+<th>Type and constraint</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Stock</td>
+<td>sku</td>
+<td>unique text; join key</td>
+</tr>
+<tr>
+<td>Stock</td>
+<td>item</td>
+<td>nonempty text</td>
+</tr>
+<tr>
+<td>Stock</td>
+<td>on_hand</td>
+<td>integer ≥ 0</td>
+</tr>
+<tr>
+<td>Stock</td>
+<td>unit</td>
+<td>nonempty text, consistent across workbooks</td>
+</tr>
+<tr>
+<td>Stock</td>
+<td>category, description</td>
+<td>optional text; used by art()</td>
+</tr>
+<tr>
+<td>Daily Sales</td>
+<td>sku, date</td>
+<td>valid stock SKU + date, unique pair</td>
+</tr>
+<tr>
+<td>Daily Sales</td>
+<td>units_sold</td>
+<td>integer ≥ 0</td>
+</tr>
+<tr>
+<td>Daily Sales</td>
+<td>available</td>
+<td>Yes/No (also accepts true/false or 1/0)</td>
+</tr>
+<tr>
+<td>Suppliers</td>
+<td>sku</td>
+<td>exactly one supplier row for each stock SKU</td>
+</tr>
+<tr>
+<td>Suppliers</td>
+<td>supplier</td>
+<td>nonempty text</td>
+</tr>
+<tr>
+<td>Suppliers</td>
+<td>lead_days</td>
+<td>integer 0–365, calendar days</td>
+</tr>
+<tr>
+<td>Suppliers</td>
+<td>pack_size</td>
+<td>integer ≥ 1</td>
+</tr>
+<tr>
+<td>Open Orders</td>
+<td>order_id, sku</td>
+<td>unique PO/SKU pair, SKU exists in stock</td>
+</tr>
+<tr>
+<td>Open Orders</td>
+<td>quantity</td>
+<td>integer ≥ 1</td>
+</tr>
+<tr>
+<td>Open Orders</td>
+<td>arrival_date</td>
+<td>date</td>
+</tr>
+<tr>
+<td>Other sheets</td>
+<td>unit</td>
+<td>optional; if present must match Stock</td>
+</tr>
+</tbody>
+</table>
+<p>Demo reference stock starts at its sample count. Imported stock
+requires optional full_stock or a reference entered in Inventory;
+missing references display as unavailable. Sales history uses the seven
+days ending on the snapshot date; unavailable days and missing records
+are excluded, but a valid zero is included. Existing receipts arriving
+after a shortage do not extend uninterrupted coverage. The projection
+shows 17 days; the purchase-sizing horizon is based on receipt plus
+target days, not limited to the chart window.</p>
+<h2
+id="customization-exercise-change-the-default-low-stock-warning-from-10-to-15">Customization
+exercise: change the default low-stock warning from 10% to 15%</h2>
+<ol type="1">
+<li>Create a feature branch or copy the project into a temporary test
+folder.</li>
+<li>In <code>StockGuard.html</code>, find
+<code>function policy()</code>. Change the default fallback, not the
+critical threshold.</li>
+</ol>
+<div class="sourceCode" id="cb2"><pre class="sourceCode js"><code class="sourceCode javascript"><span id="cb2-1"><a href="#cb2-1" aria-hidden="true" tabindex="-1"></a><span class="co">// Before</span></span>
+<span id="cb2-2"><a href="#cb2-2" aria-hidden="true" tabindex="-1"></a><span class="cf">return</span> {<span class="dt">warn</span><span class="op">:</span>p<span class="op">.</span><span class="at">warn</span><span class="op">??</span><span class="dv">10</span><span class="op">,</span>critical<span class="op">:</span>p<span class="op">.</span><span class="at">critical</span><span class="op">??</span><span class="dv">5</span><span class="op">,</span>days<span class="op">:</span>p<span class="op">.</span><span class="at">days</span><span class="op">??</span><span class="dv">14</span><span class="op">,</span>buffer<span class="op">:</span>p<span class="op">.</span><span class="at">buffer</span><span class="op">??</span><span class="dv">1</span>}</span>
+<span id="cb2-3"><a href="#cb2-3" aria-hidden="true" tabindex="-1"></a><span class="co">// After</span></span>
+<span id="cb2-4"><a href="#cb2-4" aria-hidden="true" tabindex="-1"></a><span class="cf">return</span> {<span class="dt">warn</span><span class="op">:</span>p<span class="op">.</span><span class="at">warn</span><span class="op">??</span><span class="dv">15</span><span class="op">,</span>critical<span class="op">:</span>p<span class="op">.</span><span class="at">critical</span><span class="op">??</span><span class="dv">5</span><span class="op">,</span>days<span class="op">:</span>p<span class="op">.</span><span class="at">days</span><span class="op">??</span><span class="dv">14</span><span class="op">,</span>buffer<span class="op">:</span>p<span class="op">.</span><span class="at">buffer</span><span class="op">??</span><span class="dv">1</span>}</span></code></pre></div>
+<ol start="3" type="1">
+<li>Existing saved policy values take precedence over this fallback. In
+a test workspace, use Priorities → Reorder rules to enter 15% explicitly
+(do not delete real browser data). Fresh workspaces without a customized
+value use the new fallback.</li>
+<li>The <code>plan(base,item,pol=policy())</code> function calculates
+<code>percent = 100 * on_hand / full_reference</code>;
+<code>low = percent &lt;= pol.warn</code>. For an item with 12 units, a
+100-unit reference, daily demand 0.5, 3-day lead and no open orders, the
+old 10% threshold leaves the product P3, while a 15% threshold marks it
+low and P1. The deadline is far away: the example isolates the threshold
+and does not imply buying immediately.</li>
+<li>In Help &amp; Guide → Developer → Threshold lab, try the interactive
+slider using the same <code>plan()</code> function. It is isolated from
+the live workspace.</li>
+<li>Run <code>node tests/test_ui.cjs</code> and
+<code>python -m unittest discover -s tests -v</code>. The regression
+test verifies both isolated thresholds, P0 precedence and unchanged
+defaults. Check the priority rail, sorted queue, inventory badge,
+reports and calendar manually; the low-stock warning changes priority
+classification, not the dates of existing receipts.</li>
+<li>Before merging a real default change, update the README and user
+guide, and retain test results. The distributed default remains
+10%.</li>
+</ol>
+<h3 id="other-safe-customization-points">Other safe customization
+points</h3>
+<ul>
+<li><strong>Urgent % / target / reserve:</strong> use Reorder rules or
+edit the corresponding defaults in <code>policy()</code>; maintain valid
+ranges and critical &lt; warning.</li>
+<li><strong>Forecast display horizon:</strong> the 17-day loop in
+<code>plan()</code>, chart, bands, analytics rows, report labels and
+tests must change together; do not simply change the reorder target to
+change chart length.</li>
+<li><strong>Product illustrations:</strong> extend
+<code>objectRules</code> and <code>categoryRules</code> in
+<code>art()</code>. Test names, descriptions, known/unknown categories,
+colors, matching SKU and fallback behavior.</li>
+<li><strong>Training:</strong> <code>practiceRow()</code>,
+<code>practiceBody()</code>, <code>practiceDownload()</code> and
+<code>labFixture()</code> use the production planner with an explicit
+practice policy. No saved user state is changed. Training exports reuse
+the draft generator and are marked TRAINING ONLY.</li>
+<li><strong>Example import assets:</strong>
+<code>samples/icon_test/</code> and embedded <code>iconTestFiles</code>
+in HTML contain identical synthetic test workbooks. Keep the embedded
+copies synchronized if changing files; only the local backend imports
+them.</li>
+</ul>
+<h2 id="future-development-roadmap">Future development roadmap</h2>
+<ol type="1">
+<li>Implement server-side data persistence and authentication; add user
+authorization and real approval/audit records.</li>
+<li>Define inventory, sales and open-order API adapters; validate
+upstream data, reconcile SKUs and design idempotent
+synchronization.</li>
+<li>Decide deployment, secure uploads, retention, backups, concurrency
+and supplier integration. Test staged transactions before integrating
+with live systems.</li>
+<li>Expand demand estimation only after validating missing-day
+treatment, forecast accuracy and business rules.</li>
+</ol>
+<h2 id="snapshot-dates-and-stock-references">Snapshot dates and stock
+references</h2>
+<p>Stock may include optional full_stock (positive whole number, normal
+stock reference) and snapshot_date (one identical ISO/Excel date for
+every stock row). Without full_stock, percentage is unavailable; empty
+stock and deadline-based risks still trigger. If snapshot_date is
+omitted the latest sales date is assumed (or today if no sales); verify
+this assumption. Imported forecasts remain anchored to the data
+snapshot; browse calendar dates or months and re-import all four files
+to update data. Historical/unverified snapshots are labelled; verify
+current stock before sending drafts. The two-file local app only needs
+python -m pip install openpyxl. Full repository tests require the tests
+folder.</p>
+<h2 id="release-checklist">Release checklist</h2>
+<ol type="1">
+<li>Run the Python and Node tests from the project root. Open
+StockGuard.html in a clean profile, test the practice draft, then run
+stockguard.py and import each sample set separately.</li>
+<li>Check that the 12-product sample and six-product icon test give the
+expected counts. Compare the NOTE-01 example in examples/ with the
+exported Word and Excel files.</li>
+<li>Keep all private data outside the repository. Run python3
+build_release.py to refresh the downloadable app after code or guide
+changes. The script includes only the runtime, samples, examples, tests
+and documents listed in its manifest.</li>
+<li>Check index.html, both guides, the static demo and the ZIP on the
+published site. The app also has embedded offline help. Update
+embeddedGuides if you change the bundled help text.</li>
+</ol>
+</html>

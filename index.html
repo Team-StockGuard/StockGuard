@@ -1,0 +1,32 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>StockGuard | Inventory planning for small retailers</title>
+<style>
+*{box-sizing:border-box}body{background:#f7f8f3;color:#143c32;font:16px/1.55 system-ui,sans-serif;margin:auto;max-width:1240px;padding:0 5%}nav,footer,.row{display:flex;align-items:center;justify-content:space-between;gap:14px;flex-wrap:wrap}nav{padding:24px 0;border-bottom:1px solid #d1dcd2}nav strong{font-size:23px;letter-spacing:-1px;display:flex;align-items:center;gap:9px}
+a{color:#155841;font-weight:650;text-underline-offset:4px}nav a{text-decoration:none}a:hover{text-decoration:underline}main,.roles{display:grid;grid-template-columns:1fr 1fr;align-items:center;gap:6%}main{padding:6vh 0}h1{font-size:clamp(44px,5vw,70px);line-height:1.01;letter-spacing:-.065em;margin:20px 0}p{color:#51665c}small{font-size:12px;letter-spacing:1.5px;font-weight:700}button,.btn{display:inline-block;font:inherit;cursor:pointer;border-radius:10px;background:#fff;border:1px solid #bed0c5;color:#155841;padding:12px 17px;text-decoration:none;font-weight:600}.btn{margin:10px 5px 6px 0}.go{color:white;background:#155841;border-color:#155841}.case{padding:clamp(20px,3vw,36px);background:#103f34;color:white;border-radius:24px;box-shadow:0 18px 45px #173e341c}.case p{color:#cee2d8}.case small{color:#b3e7c8}.case h2{font-size:32px;letter-spacing:-1px;line-height:1.15;margin:24px 0 0}.case button{padding:5px 14px;font-size:21px}.bar{display:flex;gap:4px;margin:25px 0 8px}.bar i{height:46px;flex:1;background:#8bdcb0;border-radius:5px}.bar i.gap{background:repeating-linear-gradient(135deg,#ffb399 0 4px,#dc896e 4px 7px)}.case output{font-size:15px}.case hr{border:none;border-top:1px solid #ffffff40;margin:20px 0}.roles{gap:18px;align-items:stretch}.roles article{background:white;border:1px solid #d7e0d6;border-radius:18px;padding:24px}.roles h2{margin:7px 0;letter-spacing:-.7px}footer{padding:26px 0;font-size:14px;color:#51665c}
+@media(max-width:800px){main,.roles{grid-template-columns:1fr;gap:24px}main{padding:32px 0}nav a{font-size:14px}.row{gap:8px}}
+</style></head><body>
+<nav><strong><svg width="30" height="32" viewBox="0 0 38 46" fill="#155841" aria-hidden="true"><path d="M0 9 19 0 38 9 19 18ZM0 15 19 24 38 15V23L19 32 0 23ZM0 29 19 38 38 29V37L19 46 0 37"/></svg>StockGuard</strong><div class="row"><a href="docs/user.html">User guide</a> · <a href="docs/developer.html">Developer guide</a></div></nav>
+<main><article><small>INVENTORY PLANNING FOR SMALL SHOPS</small><h1>What should you order today?</h1><p>See which deliveries need a call, how many packs to buy and which orders can wait. Practise with 12 products before importing your own stock.</p>
+<a class="btn go" href="StockGuard.html">Try the demo →</a> <a class="btn" href="downloads/StockGuard.zip" download>Download ZIP ↓</a><p style="font-size:14px">The demo runs in your browser. Excel imports require the local Python app.</p></article>
+<section class="case"><div class="row"><small>TRY A DELIVERY CHANGE</small><b>Blue Pen</b></div>
+<h2 id="risk" aria-live="polite">7 days at risk</h2><p>80 pens on hand · 10 sold per day</p><div class="bar" aria-hidden="true"></div>
+<div class="row"><span>Day 1</span><span>Day 8</span><span>Day 15</span></div><hr>
+<div class="row"><b>200 pens arrive</b><div class="row"><button id="minus" aria-label="One day earlier">−</button><output id="day">Day 15</output><button id="plus" aria-label="One day later">+</button></div></div>
+<p id="hint">Move delivery to day 8. Stock arrives after daily sales.</p></section></main>
+<div class="roles"><article><small>FOR RETAILERS</small><h2>Approve a first draft</h2><p>Try seven packs instead of six. Compare quantities in the <a href="examples/Notebook_draft.docx">Word draft</a> and the <a href="examples/Risk_report.xlsx">Excel report</a>.</p><a href="docs/user.html">Follow the walkthrough →</a></article>
+<article><small>FOR DEVELOPERS</small><h2>Test a reorder rule</h2><p>Raise the warning threshold from 10% to 15%. Check how an item with 12% left changes priority.</p><a href="docs/developer.html">Explore the code and tests →</a></article></div>
+<footer><span>Fictional examples · No orders are sent.</span><a href="stockguard.py" download>Download Python source ↓</a></footer>
+<script>
+const el=id=>document.getElementById(id);
+let arrival=15;
+function draw(){
+ const gap=Math.max(0,arrival-8);
+ el('risk').textContent=gap?gap+(gap===1?' day':' days')+' at risk':'All 15 days covered';
+ el('day').textContent='Day '+arrival;
+ document.querySelector('.bar').innerHTML=Array.from({length:15},(_,i)=>i>=8&&i<arrival?'<i class="gap"></i>':'<i></i>').join('');
+ el('minus').disabled=arrival===1;el('plus').disabled=arrival===15;
+ el('hint').textContent=gap?'Move delivery to day 8. Stock arrives after daily sales.':'The shipment covers the gap. Confirm the date with your supplier.';
+}
+el('minus').onclick=()=>{arrival--;draw()};el('plus').onclick=()=>{arrival++;draw()};draw();
+</script></body></html>

@@ -1,0 +1,20 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1120" height="320" viewBox="0 0 1120 320" font-family="Arial, sans-serif">
+<rect width="1120" height="320" fill="#113f35" rx="24"/>
+<g transform="translate(46 43)" fill="#fff">
+<path d="M0 9 19 0 38 9 19 18ZM0 15 19 24 38 15V23L19 32 0 23ZM0 29 19 38 38 29V37L19 46 0 37" fill="#acf1bf"/>
+<text x="53" y="36" font-size="36" font-weight="700">StockGuard</text>
+<text y="120" font-size="40" font-weight="700">What needs ordering?</text>
+<text y="166" font-size="22" fill="#d1e4d9">Check late deliveries, adjust quantities</text>
+<text y="198" font-size="22" fill="#d1e4d9">and approve your next purchase.</text>
+</g>
+<g transform="translate(550 30)">
+<rect width="540" height="260" rx="18" fill="#fbfcf8"/>
+<text x="26" y="40" font-weight="700" font-size="19" fill="#164b38">Sample shop</text>
+<text x="510" y="40" text-anchor="end" font-size="17" fill="#466353">12 products</text>
+<path d="M26 58H514M26 122H514M26 183H514" stroke="#dde5de"/>
+<g font-size="18" fill="#1e352c" font-weight="600"><text x="98" y="96">Blue Pen</text><text x="98" y="158">Packing Tape</text><text x="98" y="221">A5 Notebook</text></g>
+<g font-size="17" fill="#435d51" text-anchor="end"><text x="510" y="96">Check late delivery</text><text x="510" y="158">Order by tomorrow</text><text x="510" y="221">Plan 6 packs</text></g>
+<g font-size="17" font-weight="700" text-anchor="middle">
+<rect x="26" y="73" width="52" height="34" rx="9" fill="#ffe1de"/><text x="52" y="96" fill="#9a323a">P0</text>
+<rect x="26" y="135" width="52" height="34" rx="9" fill="#ffefc7"/><text x="52" y="158" fill="#825214">P1</text>
+<rect x="26" y="198" width="52" height="34" rx="9" fill="#daeafe"/><text x="52" y="221" fill="#274c79">P2</text></g></g></svg>
